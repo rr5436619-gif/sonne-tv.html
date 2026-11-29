@@ -19,6 +19,7 @@
   /* ---------- screen ---------- */
   .screen{position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
   video{width:100%;height:100%;object-fit:contain;background:#000}
+  #ytFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:none}
   .osd{position:absolute;top:18px;right:18px;left:18px;display:flex;justify-content:space-between;align-items:flex-start;
     pointer-events:none;transition:opacity .4s}
   .osd.hide{opacity:0}
@@ -109,6 +110,7 @@
 <div class="app">
   <section class="screen" id="screen">
     <video id="video" playsinline></video>
+    <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
 
     <div class="msg" id="msg">
       <div class="logo-big">Sonne <span>TV</span></div>
@@ -183,6 +185,8 @@
 <script>
 /* ================= القنوات الافتراضية (بث رسمي مجاني) ================= */
 const DEFAULT_CHANNELS = [
+  // قناة مركز الإبداع (بث مباشر مستمر على يوتيوب)
+  {name:"قناة مركز الإبداع", cat:"مركز الإبداع", url:"https://www.youtube.com/embed/live_stream?channel=UCcAbIG5KSxRePNrJc_RL01w&autoplay=1", site:"https://www.youtube.com/channel/UCcAbIG5KSxRePNrJc_RL01w/live", color:"#f39c12", yt:true},
   // أخبار عربية
   {name:"الجزيرة", cat:"أخبار عربية", url:"https://live-hls-web-aja.getaj.net/AJA/index.m3u8", site:"https://www.aljazeera.net/live", color:"#c8a200"},
   {name:"الجزيرة مباشر", cat:"أخبار عربية", url:"https://live-hls-web-ajm.getaj.net/AJM/index.m3u8", site:"https://mubasher.aljazeera.net/live", color:"#b58e00"},
@@ -210,7 +214,7 @@ const DEFAULT_CHANNELS = [
   {name:"DW English", cat:"English", url:"https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", site:"https://www.dw.com/en/live-tv/s-100825", color:"#05a3e0"},
   {name:"France 24 English", cat:"English", url:"https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8", site:"https://www.france24.com/en/live", color:"#00a3d8"},
 ];
-const CATS = ["أخبار عربية","ألمانية","ثقافة ووثائقي","أطفال","رياضة","English","أخرى"];
+const CATS = ["مركز الإبداع","أخبار عربية","ألمانية","ثقافة ووثائقي","أطفال","رياضة","English","أخرى"];
 const PALETTE = ["#e67e22","#16a085","#8e44ad","#2980b9","#c0392b","#27ae60","#d35400","#2c3e50"];
 
 /* ================= التخزين ================= */
@@ -307,6 +311,17 @@ function play(i){
 
   if(hls){ hls.destroy(); hls = null; }
   video.removeAttribute("src"); video.load();
+
+  const yt = $("ytFrame");
+  if(c.yt || /youtube\.com\/embed\//i.test(c.url)){
+    video.style.display = "none";
+    yt.style.display = "block";
+    yt.src = c.url;
+    hideMsg();
+    return;
+  }
+  yt.style.display = "none"; yt.removeAttribute("src");
+  video.style.display = "";
 
   const isHls = /\.m3u8(\?|$)/i.test(c.url);
   if(isHls && window.Hls && Hls.isSupported()){
