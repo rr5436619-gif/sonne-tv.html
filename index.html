@@ -517,5 +517,80 @@ if(lastUrl){ const i = channels.findIndex(c=>c.url===lastUrl); if(i>=0){ current
   showMsg(`<div class="logo-big">Sonne <span>TV</span></div><p>آخر قناة: ${escapeHtml(channels[i].name)}</p><button class="btn pri" id="resume">▶ كمّل المشاهدة</button>`);
   document.getElementById("resume").onclick = ()=> play(i); } }
 </script>
+<!-- ===== Sonne Cloud: إعلانات + قناة Sonne + إحصاء مجهول الهوية ===== -->
+<style>
+#sonneAd{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:14px;
+  background:rgba(11,15,23,.86);border:1px solid #F5B800;border-radius:14px;padding:8px 16px;max-width:70%;color:#fff;font-size:20px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#sonneAd img{height:56px;max-width:220px;object-fit:contain;border-radius:8px}
+#sonneAd .t{font-weight:700}#sonneAd .s{color:#F5B800;font-size:16px}
+#sonneTicker{position:absolute;bottom:0;left:0;right:0;z-index:29;display:none;overflow:hidden;white-space:nowrap;background:#F5B800;color:#0b0f17;font-weight:700;font-size:20px;padding:6px 0}
+#sonneTicker span{display:inline-block;padding-inline-start:100%;animation:sonneTick 30s linear infinite}
+@keyframes sonneTick{from{transform:translateX(0)}to{transform:translateX(100%)}}
+</style>
+<script>
+(function(){
+  const SUPA_URL = "https://ayftljfqeegsnntftmjw.supabase.co";
+  const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5ZnRsamZxZWVnc25udGZ0bWp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NjIzNTEsImV4cCI6MjExMjEzODM1MX0.XErURBbBXA7zDQlVGSCs_c3mSzny55GcBWhXVU8FlxM";
+  if(SUPA_URL.indexOf("__")===0) return;
+  const H = {apikey:SUPA_KEY, Authorization:"Bearer "+SUPA_KEY, "Content-Type":"application/json"};
+  const get = (k,d)=>{ try{ const v=localStorage.getItem("sonnecloud_"+k); return v?JSON.parse(v):d; }catch(e){ return d; } };
+  const set = (k,v)=>{ try{ localStorage.setItem("sonnecloud_"+k, JSON.stringify(v)); }catch(e){} };
+  let dev = get("dev",null);
+  if(!dev){ dev = Math.random().toString(36).slice(2)+Date.now().toString(36); set("dev",dev); }
+  const platform = /SonneTV-FireTV/.test(navigator.userAgent) ? "firetv" : (/Android/.test(navigator.userAgent) ? "android" : "web");
+  const screen = document.getElementById("screen");
+
+  // ---- الموقع التقريبي (الدولة والمدينة فقط)، مرة كل يوم ----
+  let geo = get("geo",null);
+  async function loadGeo(){
+    if(geo && geo.day === new Date().toDateString()) return;
+    try{ const r = await fetch("https://get.geojs.io/v1/ip/geo.json"); const j = await r.json();
+      geo = {country:j.country||null, city:j.city||null, day:new Date().toDateString()}; set("geo",geo); }catch(e){}
+  }
+  // ---- نبضة كل دقيقة ----
+  async function beat(){
+    const ch = (typeof current!=="undefined" && current>=0 && typeof channels!=="undefined" && channels[current]) ? channels[current].name : null;
+    try{ await fetch(SUPA_URL+"/rest/v1/heartbeats",{method:"POST",headers:{...H,Prefer:"return=minimal"},
+      body:JSON.stringify({device_id:dev,channel:ch,country:geo&&geo.country,city:geo&&geo.city,platform})}); }catch(e){}
+  }
+  loadGeo().then(beat); setInterval(beat, 60000);
+
+  // ---- الإعلانات ----
+  const ad = document.createElement("div"); ad.id="sonneAd"; screen.appendChild(ad);
+  let ads=[], ai=0;
+  async function loadAds(){
+    try{ const r = await fetch(SUPA_URL+"/rest/v1/ads?select=*&active=eq.true&order=sort.asc,id.desc",{headers:H}); ads = await r.json(); }catch(e){ ads=[]; }
+    if(!Array.isArray(ads)) ads=[];
+  }
+  function esc(s){ return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  function showAd(){
+    if(!ads.length){ ad.style.display="none"; return; }
+    const a = ads[ai++ % ads.length];
+    ad.innerHTML = (a.image_url?'<img src="'+esc(a.image_url)+'" alt="">':'')+'<div><div class="t">'+esc(a.title)+'</div>'+(a.text?'<div class="s">'+esc(a.text)+'</div>':'')+'</div>';
+    ad.style.display="flex";
+    setTimeout(()=>{ ad.style.display="none"; }, 12000);
+  }
+  loadAds().then(()=>{ setTimeout(showAd, 8000); });
+  setInterval(showAd, 90000); setInterval(loadAds, 600000);
+
+  // ---- قناة Sonne + الشريط الإخباري ----
+  const tick = document.createElement("div"); tick.id="sonneTicker"; tick.innerHTML="<span></span>"; screen.appendChild(tick);
+  (async function(){
+    try{
+      const r = await fetch(SUPA_URL+"/rest/v1/settings?select=key,value",{headers:H}); const rows = await r.json();
+      const s = {}; (rows||[]).forEach(x=>s[x.key]=x.value);
+      const t = s.ticker; if(t && t.enabled && t.text){ tick.firstChild.textContent = t.text; tick.style.display="block"; }
+      const c = s.sonne_channel;
+      if(c && c.enabled && c.url && typeof channels!=="undefined" && !channels.some(x=>x.url===c.url)){
+        channels.unshift({name:c.name||"قناة Sonne", cat:c.cat||"قناة Sonne", url:c.url, yt:!!c.yt || /youtube\.com\/embed\//.test(c.url), color:"#F5B800", site:""});
+        channels.forEach((x,i)=>x.num=i+1);
+        if(typeof current!=="undefined" && current>=0) current++;
+        if(typeof renderTabs==="function") renderTabs();
+        if(typeof renderList==="function") renderList();
+      }
+    }catch(e){}
+  })();
+})();
+</script>
 </body>
 </html>
