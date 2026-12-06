@@ -19,8 +19,17 @@ jobs:
         run: |
           mkdir -p firetv/app/src/main/assets
           cp index.html firetv/app/src/main/assets/index.html
+      - name: Prepare release key
+        env:
+          KS_B64: ${{ secrets.FIRETV_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "Secret FIRETV_KEYSTORE_B64 is missing"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
       - name: Build
         working-directory: firetv
+        env:
+          KS_PATH: ${{ runner.temp }}/release.jks
+          KS_PASS: ${{ secrets.FIRETV_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
