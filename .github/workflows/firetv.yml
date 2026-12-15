@@ -3,6 +3,8 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +37,12 @@ jobs:
         with:
           name: SonneTV-FireTV
           path: firetv/app/build/outputs/apk/release/*.apk
+      - name: Save APK to branch apk-builds
+        run: |
+          mkdir -p /tmp/apkout && cp firetv/app/build/outputs/apk/release/*.apk /tmp/apkout/
+          cd /tmp/apkout
+          git init -q -b apk-builds
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add . && git commit -qm "APK build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" apk-builds
