@@ -20,6 +20,7 @@
   /* ---------- screen ---------- */
   .screen{position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
   video{width:100%;height:100%;object-fit:contain;background:#000}
+  .screen:fullscreen{width:100vw;height:100vh;aspect-ratio:auto}
   #ytFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;display:none}
   .osd{position:absolute;top:18px;right:18px;left:18px;display:flex;justify-content:space-between;align-items:flex-start;
     pointer-events:none;transition:opacity .4s}
@@ -390,11 +391,20 @@ $("bFull").onclick = toggleFull;
 function toggleFull(){
   const el = $("screen");
   try{
-    if(!document.fullscreenElement) (el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch?.(()=>{});
-    else document.exitFullscreen();
+    if(!document.fullscreenElement){
+      const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+      const lock=()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(()=>{}); }catch(e){} };
+      if(r&&r.then) r.then(lock).catch(()=>{}); else lock();
+    } else { try{ screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock(); }catch(e){} document.exitFullscreen(); }
   }catch(e){ if(video.webkitEnterFullscreen) video.webkitEnterFullscreen(); }
 }
 $("screen").addEventListener("dblclick", toggleFull);
+// الهاتف: عند تدوير الهاتف بالعرض تصبح الصورة على كامل الشاشة
+try{ screen.orientation && screen.orientation.addEventListener("change", ()=>{
+  const land = /landscape/.test(screen.orientation.type);
+  if(land && !document.fullscreenElement){ const el=$("screen"); (el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)?.catch?.(()=>{}); }
+  if(!land && document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); }
+}); }catch(e){}
 
 /* ================= الريموت والكيبورد ================= */
 let numBuf = "", numTimer;

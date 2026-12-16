@@ -335,8 +335,11 @@ $("bFull").onclick = toggleFull;
 function toggleFull(){
   const el = $("screen");
   try{
-    if(!document.fullscreenElement) (el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch?.(()=>{});
-    else document.exitFullscreen();
+    if(!document.fullscreenElement){
+      const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+      const lock=()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(()=>{}); }catch(e){} };
+      if(r&&r.then) r.then(lock).catch(()=>{}); else lock();
+    } else { try{ screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock(); }catch(e){} document.exitFullscreen(); }
   }catch(e){ if(video.webkitEnterFullscreen) video.webkitEnterFullscreen(); }
 }
 $("screen").addEventListener("dblclick", toggleFull);
