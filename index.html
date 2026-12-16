@@ -111,7 +111,7 @@
 <div class="app">
   <section class="screen" id="screen">
     <video id="video" playsinline></video>
-    <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <iframe id="ytFrame" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
 
     <div class="msg" id="msg">
       <div class="logo-big">Sonne <span>TV</span></div>
@@ -187,6 +187,7 @@
 /* ================= القنوات الافتراضية (بث رسمي مجاني) ================= */
 const DEFAULT_CHANNELS = [
   // قناة مركز الإبداع (بث مباشر مستمر على يوتيوب)
+  {name:"فيديوهات مركز الإبداع", cat:"مركز الإبداع", url:"https://www.youtube.com/embed/videoseries?list=UUcAbIG5KSxRePNrJc_RL01w&autoplay=1&loop=1", site:"https://www.youtube.com/channel/UCcAbIG5KSxRePNrJc_RL01w/videos", color:"#e67e22", yt:true},
   {name:"قناة مركز الإبداع", cat:"مركز الإبداع", url:"https://www.youtube.com/embed/live_stream?channel=UCcAbIG5KSxRePNrJc_RL01w&autoplay=1", site:"https://www.youtube.com/channel/UCcAbIG5KSxRePNrJc_RL01w/live", color:"#f39c12", yt:true},
   // أخبار عربية
   {name:"الجزيرة", cat:"أخبار عربية", url:"https://live-hls-web-aja.getaj.net/AJA/index.m3u8", site:"https://www.aljazeera.net/live", color:"#c8a200"},
