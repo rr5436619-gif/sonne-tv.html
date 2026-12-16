@@ -20,7 +20,7 @@ jobs:
       - name: Copy Sonne TV page into the app
         run: |
           mkdir -p firetv/app/src/main/assets
-          cp index.html firetv/app/src/main/assets/index.html
+          cp firetv/index-amazon.html firetv/app/src/main/assets/index.html
       - name: Prepare release key
         env:
           KS_B64: ${{ secrets.FIRETV_KEYSTORE_B64 }}

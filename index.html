@@ -138,30 +138,84 @@
   <aside class="side">
     <div class="brand">
       <b>Sonne <span>TV</span></b>
+      <button class="iconbtn" id="bManage" title="إدارة القنوات">⚙️ القنوات</button>
     </div>
     <input class="search" id="search" placeholder="🔍 ابحث عن قناة…">
     <div class="tabs" id="tabs"></div>
     <div class="list" id="list"></div>
     <div class="foot">
-      الريموت/الكيبورد: <kbd>↑</kbd><kbd>↓</kbd> تنقل · <kbd>OK</kbd> تشغيل · <kbd>CH+</kbd><kbd>CH−</kbd> تبديل · أرقام للقفز · <kbd>F</kbd> شاشة كاملة<br>
-      كل القنوات هنا مملوكة لـ Sonne أو معروضة بإذن من أصحابها.
+      الريموت/الكيبورد: <kbd>↑</kbd><kbd>↓</kbd> تنقل · <kbd>OK</kbd> تشغيل · <kbd>CH+</kbd><kbd>CH−</kbd> تبديل · أرقام للقفز · <kbd>F</kbd> شاشة كاملة
     </div>
   </aside>
 </div>
 
-<div class="modal" id="modal"></div>
+<!-- إدارة القنوات -->
+<div class="modal" id="modal">
+  <div class="card">
+    <h3>إدارة القنوات</h3>
+
+    <label>اسم القناة</label>
+    <input id="fName" placeholder="مثلاً: قناتي">
+    <label>رابط البث (m3u8 / mp4)</label>
+    <input id="fUrl" placeholder="https://…/index.m3u8" dir="ltr">
+    <label>التصنيف</label>
+    <select id="fCat"></select>
+    <label>رابط الموقع الرسمي (اختياري)</label>
+    <input id="fSite" placeholder="https://…" dir="ltr">
+    <div class="row"><button class="btn pri" id="bAdd">➕ إضافة القناة</button></div>
+
+    <label style="margin-top:18px">أو استيراد قائمة M3U (الصق النص أو اختر ملف)</label>
+    <textarea id="fM3u" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;أخبار&quot;,اسم القناة&#10;https://…/index.m3u8"></textarea>
+    <div class="row">
+      <button class="btn" id="bImport">📥 استيراد النص</button>
+      <label class="btn" style="margin:0;color:var(--text);font-size:inherit">📂 ملف M3U<input type="file" id="fFile" accept=".m3u,.m3u8,.txt" hidden></label>
+      <button class="btn" id="bExport">📋 نسخ قائمتي</button>
+    </div>
+    <p class="hint">⚖️ استخدم فقط روابط بث رسمية أو اشتراكات قانونية تملكها. روابط IPTV المقرصنة ممنوعة بألمانيا وممكن تسبب غرامات.</p>
+
+    <div class="mylist" id="myList"></div>
+
+    <div class="row">
+      <button class="btn danger" id="bReset">↺ رجّع القائمة الأصلية</button>
+      <button class="btn" id="bClose" style="margin-inline-start:auto">إغلاق</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
-/* ================= القنوات =================
-   فقط محتوى نملكه أو لدينا إذن مكتوب ببثه داخل التطبيق.
-   لإضافة قناة بعد وصول إذن مكتوب منها: أضفها هنا مع رقم/تاريخ الإذن في الحقل permission،
-   واحفظ نسخة من الإذن لتقديمها لأمازون عند الطلب. */
+/* ================= القنوات الافتراضية (بث رسمي مجاني) ================= */
 const DEFAULT_CHANNELS = [
-  // قناة مركز الإبداع (قناتنا على يوتيوب، عبر مشغّل يوتيوب الرسمي)
-  {name:"قناة مركز الإبداع", cat:"مركز الإبداع", url:"https://www.youtube.com/embed/live_stream?channel=UCcAbIG5KSxRePNrJc_RL01w&autoplay=1", site:"https://www.youtube.com/channel/UCcAbIG5KSxRePNrJc_RL01w/live", color:"#f39c12", yt:true, permission:"own"},
+  // قناة مركز الإبداع (بث مباشر مستمر على يوتيوب)
+  {name:"قناة مركز الإبداع", cat:"مركز الإبداع", url:"https://www.youtube.com/embed/live_stream?channel=UCcAbIG5KSxRePNrJc_RL01w&autoplay=1", site:"https://www.youtube.com/channel/UCcAbIG5KSxRePNrJc_RL01w/live", color:"#f39c12", yt:true},
+  // أخبار عربية
+  {name:"الجزيرة", cat:"أخبار عربية", url:"https://live-hls-web-aja.getaj.net/AJA/index.m3u8", site:"https://www.aljazeera.net/live", color:"#c8a200"},
+  {name:"الجزيرة مباشر", cat:"أخبار عربية", url:"https://live-hls-web-ajm.getaj.net/AJM/index.m3u8", site:"https://mubasher.aljazeera.net/live", color:"#b58e00"},
+  {name:"العربية", cat:"أخبار عربية", url:"https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8", site:"https://www.alarabiya.net/live-stream", color:"#0b6db5"},
+  {name:"الحدث", cat:"أخبار عربية", url:"https://live.alarabiya.net/alarabiapublish/alhadath.smil/playlist.m3u8", site:"https://www.alhadath.net/live-stream", color:"#c0392b"},
+  {name:"سكاي نيوز عربية", cat:"أخبار عربية", url:"https://stream.skynewsarabia.com/hls/sna.m3u8", site:"https://www.skynewsarabia.com/live", color:"#d4202a"},
+  {name:"DW عربية", cat:"أخبار عربية", url:"https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8", site:"https://www.dw.com/ar/live-tv/s-35255", color:"#05a3e0"},
+  {name:"فرانس 24 عربي", cat:"أخبار عربية", url:"https://live.france24.com/hls/live/2037222/F24_AR_HI_HLS/master_5000.m3u8", site:"https://www.france24.com/ar/live", color:"#00a3d8"},
+  {name:"تلفزيون سوريا", cat:"أخبار عربية", url:"https://svs.itworkscdn.net/syriatvlive/syriatv.smil/playlist.m3u8", site:"https://www.syria.tv/live", color:"#7a1f2b"},
+  // ألمانية
+  {name:"Das Erste", cat:"ألمانية", url:"https://daserste-live.akamaized.net/daserste/de/master.m3u8", site:"https://www.daserste.de/live", color:"#003480"},
+  {name:"ZDF", cat:"ألمانية", url:"https://zdf-hls-15.akamaized.net/hls/live/2016498/de/high/master.m3u8", site:"https://www.zdf.de/live-tv", color:"#fa7d19"},
+  {name:"tagesschau24", cat:"ألمانية", url:"https://tagesschau.akamaized.net/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8", site:"https://www.tagesschau.de/multimedia/livestreams", color:"#0f3366"},
+  {name:"rbb Berlin", cat:"ألمانية", url:"https://rbb-hls-berlin.akamaized.net/hls/live/2017824/rbb_berlin/index.m3u8", site:"https://www.rbb-online.de/fernsehen/livestream.html", color:"#e2001a"},
+  {name:"NDR MV", cat:"ألمانية", url:"https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_mv/master.m3u8", site:"https://www.ndr.de/fernsehen/livestream", color:"#0c4ca3"},
+  {name:"ZDFneo", cat:"ألمانية", url:"https://zdf-hls-16.akamaized.net/hls/live/2016499/de/high/master.m3u8", site:"https://www.zdf.de/live-tv", color:"#5b3fa8"},
+  {name:"3sat", cat:"ألمانية", url:"https://zdf-hls-18.akamaized.net/hls/live/2016501/dach/high/master.m3u8", site:"https://www.3sat.de/programm/livestream", color:"#d1006c"},
+  {name:"phoenix", cat:"ألمانية", url:"https://zdf-hls-19.akamaized.net/hls/live/2016502/de/high/master.m3u8", site:"https://www.phoenix.de/livestream", color:"#2b2b2b"},
+  {name:"ARTE", cat:"ثقافة ووثائقي", url:"https://artesimulcast.akamaized.net/hls/live/2030993/artelive_de/index.m3u8", site:"https://www.arte.tv/de/live/", color:"#e64a19"},
+  {name:"DW Deutsch", cat:"ألمانية", url:"https://dwamdstream106.akamaized.net/hls/live/2017965/dwstream106/index.m3u8", site:"https://www.dw.com/de/live-tv/s-100817", color:"#05a3e0"},
+  // أطفال
+  {name:"KiKA", cat:"أطفال", url:"https://kikageohls.akamaized.net/hls/live/2022693/livetvkika_de/master.m3u8", site:"https://www.kika.de/live", color:"#6cbd2a"},
+  // English
+  {name:"Al Jazeera English", cat:"English", url:"https://live-hls-web-aje.getaj.net/AJE/index.m3u8", site:"https://www.aljazeera.com/live", color:"#c8a200"},
+  {name:"DW English", cat:"English", url:"https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", site:"https://www.dw.com/en/live-tv/s-100825", color:"#05a3e0"},
+  {name:"France 24 English", cat:"English", url:"https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8", site:"https://www.france24.com/en/live", color:"#00a3d8"},
 ];
-const CATS = ["قناة Sonne","مركز الإبداع","أخبار عربية","ألمانية","ثقافة ووثائقي","أطفال","English","أخرى"];
+const CATS = ["مركز الإبداع","أخبار عربية","ألمانية","ثقافة ووثائقي","أطفال","رياضة","English","أخرى"];
 const PALETTE = ["#e67e22","#16a085","#8e44ad","#2980b9","#c0392b","#27ae60","#d35400","#2c3e50"];
 
 /* ================= التخزين ================= */
@@ -169,12 +223,13 @@ const store = {
   get(k,d){ try{ const v = localStorage.getItem("sonnetv_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k,v){ try{ localStorage.setItem("sonnetv_"+k, JSON.stringify(v)); }catch(e){} }
 };
-try{ localStorage.removeItem("sonnetv_custom"); localStorage.removeItem("sonnetv_hidden"); }catch(e){}
+let custom = store.get("custom", []);       // قنوات أضافها المستخدم
+let hidden = store.get("hidden", []);       // روابط افتراضية محذوفة
 let favs   = store.get("favs", []);         // روابط المفضلة
 let lastUrl = store.get("last", null);
 
 function allChannels(){
-  return DEFAULT_CHANNELS.map((c,i)=>({...c, num:i+1}));
+  return [...DEFAULT_CHANNELS.filter(c=>!hidden.includes(c.url)), ...custom].map((c,i)=>({...c, num:i+1}));
 }
 
 /* ================= العناصر ================= */
@@ -377,8 +432,80 @@ document.addEventListener("keydown", e=>{
 /* ================= البحث ================= */
 $("search").addEventListener("input", e=>{ query = e.target.value.trim().toLowerCase(); renderList(); });
 
+/* ================= إدارة القنوات ================= */
+$("fCat").innerHTML = CATS.map(c=>`<option>${c}</option>`).join("");
+$("bManage").onclick = ()=>{ renderMyList(); $("modal").classList.add("open"); $("fName").focus(); };
+$("bClose").onclick = closeModal;
+$("modal").onclick = e=>{ if(e.target.id==="modal") closeModal(); };
 function closeModal(){ $("modal").classList.remove("open"); }
-function refresh(){ channels = allChannels(); renderTabs(); renderList(); }
+
+function refresh(){ channels = allChannels(); renderTabs(); renderList(); renderMyList(); }
+
+$("bAdd").onclick = ()=>{
+  const name = $("fName").value.trim(), url = $("fUrl").value.trim(), site = $("fSite").value.trim();
+  if(!name || !/^https?:\/\//i.test(url)){ toast("اكتب اسم ورابط يبدأ بـ https://"); return; }
+  custom.push({name, url, cat:$("fCat").value, site: site || null});
+  store.set("custom", custom);
+  $("fName").value = $("fUrl").value = $("fSite").value = "";
+  refresh(); toast("تمت إضافة "+name);
+};
+
+function parseM3U(text){
+  const out = []; const lines = text.split(/\r?\n/);
+  let meta = null;
+  for(const raw of lines){
+    const l = raw.trim();
+    if(l.startsWith("#EXTINF")){
+      const name = l.split(",").slice(1).join(",").trim() || "قناة";
+      const g = l.match(/group-title="([^"]*)"/i);
+      meta = {name, cat: g && g[1] ? g[1] : "أخرى"};
+    }else if(/^https?:\/\//i.test(l)){
+      out.push({name: meta ? meta.name : "قناة "+(out.length+1), cat: meta ? meta.cat : "أخرى", url:l, site:null});
+      meta = null;
+    }
+  }
+  return out;
+}
+function importText(text){
+  const got = parseM3U(text).filter(c=>!channels.some(x=>x.url===c.url));
+  if(!got.length){ toast("ما لقينا قنوات جديدة بالقائمة"); return; }
+  custom.push(...got); store.set("custom", custom); refresh();
+  toast("تم استيراد "+got.length+" قناة");
+}
+$("bImport").onclick = ()=>{ importText($("fM3u").value); $("fM3u").value = ""; };
+$("fFile").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = ()=> importText(String(r.result)); r.readAsText(f);
+  e.target.value = "";
+};
+$("bExport").onclick = ()=>{
+  const m3u = "#EXTM3U\n" + channels.map(c=>`#EXTINF:-1 group-title="${c.cat}",${c.name}\n${c.url}`).join("\n");
+  $("fM3u").value = m3u;
+  if(navigator.clipboard){ navigator.clipboard.writeText(m3u).then(()=>toast("انسخت القائمة"), ()=>toast("القائمة بالمربع — انسخها يدوياً")); }
+  else toast("القائمة بالمربع — انسخها يدوياً");
+};
+$("bReset").onclick = ()=>{
+  if($("bReset").dataset.sure!=="1"){ $("bReset").dataset.sure="1"; $("bReset").textContent="اضغط مرة تانية للتأكيد";
+    setTimeout(()=>{ $("bReset").dataset.sure=""; $("bReset").textContent="↺ رجّع القائمة الأصلية"; }, 3000); return; }
+  custom = []; hidden = []; store.set("custom", custom); store.set("hidden", hidden);
+  $("bReset").dataset.sure=""; $("bReset").textContent="↺ رجّع القائمة الأصلية";
+  refresh(); toast("رجعت القائمة الأصلية");
+};
+function renderMyList(){
+  const box = $("myList");
+  box.innerHTML = `<div style="font-size:13px;color:var(--muted);margin-bottom:6px">كل القنوات (${channels.length}) — اضغط 🗑 للحذف</div>`;
+  channels.forEach(c=>{
+    const row = document.createElement("div"); row.className = "myitem";
+    const s = document.createElement("span"); s.textContent = c.num+". "+c.name+" — "+c.cat;
+    const del = document.createElement("button"); del.className = "btn"; del.style.padding="4px 10px"; del.textContent = "🗑";
+    del.onclick = ()=>{
+      if(DEFAULT_CHANNELS.some(d=>d.url===c.url)){ hidden.push(c.url); store.set("hidden", hidden); }
+      else { custom = custom.filter(x=>x.url!==c.url); store.set("custom", custom); }
+      refresh();
+    };
+    row.append(s, del); box.appendChild(row);
+  });
+}
 
 let toastT;
 function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toastT); toastT=setTimeout(()=>el.style.display="none",2600); }
