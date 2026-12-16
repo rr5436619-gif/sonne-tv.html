@@ -30,7 +30,15 @@ public class MainActivity extends Activity {
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        String html;
+        try (java.io.InputStream in = getAssets().open("index.html")) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            html = out.toString("UTF-8");
+        } catch (java.io.IOException e) { html = "<h1>Sonne TV</h1>"; }
+        // https base URL so the official YouTube player gets a valid origin/referrer
+        web.loadDataWithBaseURL("https://sonnemarket.shop/sonne-tv.html/", html, "text/html", "UTF-8", null);
         web.requestFocus(View.FOCUS_DOWN);
     }
 
