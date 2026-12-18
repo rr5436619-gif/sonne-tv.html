@@ -530,10 +530,14 @@ if(lastUrl){ const i = channels.findIndex(c=>c.url===lastUrl); if(i>=0){ current
 </script>
 <!-- ===== Sonne Cloud: إعلانات + قناة Sonne + إحصاء مجهول الهوية ===== -->
 <style>
-#sonneAd{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:14px;
-  background:rgba(11,15,23,.86);border:1px solid #F5B800;border-radius:14px;padding:8px 16px;max-width:70%;color:#fff;font-size:20px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
-#sonneAd img{height:56px;max-width:220px;object-fit:contain;border-radius:8px}
-#sonneAd .t{font-weight:700}#sonneAd .s{color:#F5B800;font-size:16px}
+.sAd{display:none;align-items:center;gap:14px;color:#fff;text-decoration:none;background:#141c2d;border:1px solid #F5B800;border-radius:14px}
+.sAd .lb{display:inline-block;font-size:11px;color:#b9c2d6;border:1px solid #4a5675;border-radius:5px;padding:0 6px;margin-bottom:4px}
+.sAd .t{font-weight:800;line-height:1.4}.sAd .s{color:#dfe5f1;line-height:1.5}.sAd .g{display:inline-block;margin-top:6px;background:#F5B800;color:#0b0f17;font-weight:800;border-radius:8px;padding:4px 12px}
+.sAd:focus{outline:3px solid #fff}
+#sonneAdHome{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:5;width:min(620px,92%);padding:14px 16px;font-size:16px;text-align:right}
+#sonneAdHome .t{font-size:21px}#sonneAdHome img{width:132px;height:132px;object-fit:contain;border-radius:8px;background:#fff;flex-shrink:0}
+#sonneAdSide{margin:0 14px 10px;padding:9px 12px;font-size:13px}#sonneAdSide .t{font-size:15px}#sonneAdSide img{display:none}
+@media (max-width:820px){#sonneAdHome{display:none!important}}
 #sonneTicker{position:absolute;bottom:0;left:0;right:0;z-index:29;display:none;overflow:hidden;white-space:nowrap;background:#F5B800;color:#0b0f17;font-weight:700;font-size:20px;padding:6px 0}
 #sonneTicker span{display:inline-block;padding-inline-start:100%;animation:sonneTick 30s linear infinite}
 @keyframes sonneTick{from{transform:translateX(0)}to{transform:translateX(100%)}}
@@ -567,22 +571,31 @@ if(lastUrl){ const i = channels.findIndex(c=>c.url===lastUrl); if(i>=0){ current
   loadGeo().then(beat); setInterval(beat, 60000);
 
   // ---- الإعلانات ----
-  const ad = document.createElement("div"); ad.id="sonneAd"; screen.appendChild(ad);
+  // الإعلان يظهر فقط في شاشة البداية وفوق قائمة القنوات، ولا يغطي بث أي قناة (§ 80 MStV + شروط YouTube)
+  const HOUSE_ADS = [{title:"مركز الإبداع – السويداء", text:"التسجيل والدراسة مجاناً. الرسوم للشهادة فقط.", cta:"سجّل الآن",
+    link:"https://ibdahours.eu.pythonanywhere.com/join?src=sonnetv", image_url:"data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27156%27%20height%3D%27156%27%20class%3D%27segno%27%3E%3Cg%20transform%3D%27scale%284%29%27%3E%3Cpath%20fill%3D%27%23fff%27%20d%3D%27M0%200h39v39h-39z%27%2F%3E%3Cpath%20class%3D%27qrline%27%20stroke%3D%27%230b0f17%27%20d%3D%27M3%203.5h7m3%200h1m3%200h1m1%200h2m1%200h2m2%200h1m2%200h7m-33%201h1m5%200h1m2%200h2m1%200h1m2%200h1m1%200h1m4%200h1m1%200h1m1%200h1m5%200h1m-33%201h1m1%200h3m1%200h1m1%200h1m1%200h3m1%200h1m1%200h1m1%200h5m1%200h1m1%200h1m1%200h3m1%200h1m-33%201h1m1%200h3m1%200h1m1%200h1m8%200h1m1%200h1m2%200h2m2%200h1m1%200h3m1%200h1m-33%201h1m1%200h3m1%200h1m1%200h4m1%200h4m1%200h3m1%200h3m1%200h1m1%200h3m1%200h1m-33%201h1m5%200h1m1%200h1m9%200h1m3%200h1m1%200h1m1%200h1m5%200h1m-33%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-25%201h1m2%200h1m2%200h1m1%200h1m1%200h6m-24%201h1m1%200h5m2%200h3m1%200h2m2%200h1m1%200h1m2%200h3m1%200h5m-30%201h4m2%200h3m3%200h2m1%200h1m2%200h1m1%200h3m2%200h2m1%200h4m-33%201h1m1%200h2m2%200h2m1%200h1m1%200h6m3%200h1m4%200h2m1%200h1m1%200h2m-32%201h4m1%200h1m1%200h2m1%200h4m1%200h1m4%200h3m1%200h2m2%200h4m-30%201h1m1%200h4m1%200h1m2%200h1m1%200h4m4%200h1m1%200h1m2%200h3m1%200h1m-29%201h1m1%200h1m2%200h1m3%200h2m1%200h1m1%200h1m1%200h5m2%200h1m3%200h3m-33%201h1m1%200h3m1%200h1m1%200h1m1%200h1m1%200h5m1%200h1m1%200h3m2%200h2m1%200h1m2%200h1m-32%201h1m2%200h1m3%200h1m4%200h1m1%200h2m3%200h4m1%200h3m1%200h3m-30%201h2m3%200h2m1%200h1m1%200h1m3%200h1m1%200h1m1%200h2m1%200h4m1%200h2m3%200h1m-31%201h1m2%200h1m5%200h3m2%200h1m2%200h5m2%200h2m1%200h2m1%200h1m-31%201h2m2%200h2m1%200h1m5%200h1m4%200h1m3%200h5m1%200h2m-30%201h2m1%200h1m1%200h1m3%200h1m2%200h1m1%200h1m1%200h1m1%200h2m3%200h6m-31%201h2m1%200h2m1%200h1m3%200h5m2%200h1m4%200h1m1%200h2m1%200h3m2%200h1m-33%201h4m3%200h1m1%200h8m2%200h3m1%200h1m2%200h1m2%200h2m1%200h1m-33%201h1m1%200h2m2%200h2m1%200h5m6%200h1m5%200h1m1%200h4m-32%201h1m4%200h1m1%200h1m1%200h1m1%200h2m1%200h1m1%200h1m1%200h2m1%200h1m1%200h1m1%200h1m1%200h1m2%200h1m-31%201h1m1%200h1m2%200h4m2%200h1m1%200h2m2%200h1m4%200h7m3%200h1m-25%201h1m1%200h5m1%200h1m1%200h5m1%200h1m3%200h1m1%200h1m1%200h1m-33%201h7m2%200h1m1%200h2m2%200h3m5%200h2m1%200h1m1%200h1m1%200h2m-32%201h1m5%200h1m1%200h1m1%200h1m1%200h1m3%200h1m1%200h7m3%200h5m-33%201h1m1%200h3m1%200h1m1%200h3m2%200h1m4%200h3m3%200h6m1%200h1m-32%201h1m1%200h3m1%200h1m1%200h2m3%200h1m1%200h1m1%200h6m2%200h1m2%200h2m1%200h2m-33%201h1m1%200h3m1%200h1m1%200h3m2%200h1m1%200h1m2%200h1m1%200h1m3%200h1m1%200h2m-28%201h1m5%200h1m2%200h2m3%200h2m2%200h1m1%200h3m3%200h1m1%200h3m-31%201h7m1%200h3m1%200h1m1%200h2m1%200h1m1%200h1m3%200h2m1%200h2m3%200h1%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"}];
+  const mk = id=>{ const e=document.createElement("a"); e.id=id; e.className="sAd"; e.target="_blank"; e.rel="noopener"; return e; };
+  const adHome = mk("sonneAdHome"), adSide = mk("sonneAdSide");
+  screen.appendChild(adHome); document.getElementById("tabs").before(adSide);
   let ads=[], ai=0;
   async function loadAds(){
     try{ const r = await fetch(SUPA_URL+"/rest/v1/ads?select=*&active=eq.true&order=sort.asc,id.desc",{headers:H}); ads = await r.json(); }catch(e){ ads=[]; }
     if(!Array.isArray(ads)) ads=[];
+    ads = HOUSE_ADS.concat(ads);
   }
   function esc(s){ return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  const atHome = ()=>{ const m=document.getElementById("msg"); return !m.classList.contains("hidden") && !!m.querySelector(".logo-big"); };
+  function place(){ adHome.style.display = ads.length && atHome() ? "flex" : "none"; }
   function showAd(){
-    if(!ads.length){ ad.style.display="none"; return; }
+    if(!ads.length){ adSide.style.display="none"; place(); return; }
     const a = ads[ai++ % ads.length];
-    ad.innerHTML = (a.image_url?'<img src="'+esc(a.image_url)+'" alt="">':'')+'<div><div class="t">'+esc(a.title)+'</div>'+(a.text?'<div class="s">'+esc(a.text)+'</div>':'')+'</div>';
-    ad.style.display="flex";
-    setTimeout(()=>{ ad.style.display="none"; }, 12000);
+    const html = '<div style="flex:1"><span class="lb">إعلان</span><div class="t">'+esc(a.title)+'</div>'+(a.text?'<div class="s">'+esc(a.text)+'</div>':'')+(a.link?'<span class="g">'+esc(a.cta||"اعرف أكثر")+'</span>':'')+'</div>'+(a.image_url?'<img src="'+esc(a.image_url)+'" alt="">':'');
+    [adHome,adSide].forEach(e=>{ e.innerHTML=html; if(/^https:\/\//.test(a.link||"")) e.href=a.link; else e.removeAttribute("href"); });
+    adSide.style.display="flex"; place();
   }
-  loadAds().then(()=>{ setTimeout(showAd, 8000); });
-  setInterval(showAd, 90000); setInterval(loadAds, 600000);
+  new MutationObserver(place).observe(document.getElementById("msg"),{attributes:true,childList:true});
+  loadAds().then(showAd);
+  setInterval(showAd, 30000); setInterval(loadAds, 600000);
 
   // ---- قناة Sonne + الشريط الإخباري ----
   const tick = document.createElement("div"); tick.id="sonneTicker"; tick.innerHTML="<span></span>"; screen.appendChild(tick);
