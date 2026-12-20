@@ -319,10 +319,11 @@ function play(i){
   if(c.yt || /youtube\.com\/embed\//i.test(c.url)){
     video.style.display = "none";
     yt.style.display = "block";
-    yt.src = c.url;
+    playYt(c, yt);
     hideMsg();
     return;
   }
+  ytStop();
   yt.style.display = "none"; yt.removeAttribute("src");
   video.style.display = "";
 
@@ -342,6 +343,50 @@ function play(i){
     video.onloadedmetadata = ()=> startPlayback();
     video.onerror = ()=> fail(c);
   }
+}
+/* قناة مركز الإبداع: إذا انقطع البث المباشر أو تجمّد، تعمل الفيديوهات المسجلة تلقائياً */
+let ytTimer = null, ytOnMsg = null, liveDownUntil = 0;
+function ytStop(){
+  clearInterval(ytTimer); ytTimer = null;
+  if(ytOnMsg){ window.removeEventListener("message", ytOnMsg); ytOnMsg = null; }
+}
+function backupUrl(){
+  const src = DEFAULT_CHANNELS.find(x=>/youtube\.com\/embed\/[\w-]{11}\?playlist=/.test(x.url));
+  if(!src) return null;
+  const m = src.url.match(/embed\/([\w-]{11})\?playlist=([\w,-]+)/), ids = [m[1], ...m[2].split(",")];
+  const k = Math.floor(Date.now()/300000) % ids.length;      // بداية مختلفة كل 5 دقائق
+  const r = [...ids.slice(k), ...ids.slice(0,k)];
+  return "https://www.youtube.com/embed/"+r[0]+"?playlist="+r.slice(1).join(",")+"&loop=1&autoplay=1";
+}
+function playYt(c, yt){
+  ytStop();
+  const backup = /embed\/live_stream\?/.test(c.url) ? backupUrl() : null;
+  if(!backup){ yt.src = c.url; return; }
+  const useBackup = ()=>{ yt.src = backup; $("osdName").querySelector(".live")?.remove(); };
+  const toBackup = ()=>{ ytStop(); liveDownUntil = Date.now()+600000; useBackup(); };
+  if(Date.now() < liveDownUntil){ useBackup(); return; }
+  let state = null, pos = null, moved = Date.now();
+  ytOnMsg = e=>{
+    if(e.source !== yt.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+    let d; try{ d = JSON.parse(e.data); }catch(_){ return; }
+    if(d.event === "onError"){ toBackup(); return; }          // لا يوجد بث الآن
+    const i = d.info;
+    if(i && typeof i === "object"){
+      if(typeof i.playerState === "number" && i.playerState !== state){ state = i.playerState; moved = Date.now(); }
+      if(typeof i.currentTime === "number" && i.currentTime !== pos){ pos = i.currentTime; moved = Date.now(); }
+    }
+    if(state === 0) toBackup();                               // انتهى البث
+  };
+  window.addEventListener("message", ytOnMsg);
+  yt.src = c.url+"&enablejsapi=1&origin="+encodeURIComponent(location.origin);
+  ytTimer = setInterval(()=>{
+    const w = yt.contentWindow; if(!w) return;
+    const say = o=>{ try{ w.postMessage(JSON.stringify({id:1,channel:"widget",...o}), "https://www.youtube.com"); }catch(_){} };
+    say({event:"listening"});
+    if(state === null) say({event:"command", func:"addEventListener", args:["onError"]});
+    if((state === 1 || state === 3) && Date.now()-moved > 25000 && !document.hidden) toBackup();   // الصورة متجمدة
+    if(document.hidden) moved = Date.now();
+  }, 1000);
 }
 function startPlayback(){
   const p = video.play();
