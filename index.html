@@ -351,13 +351,14 @@ function ytStop(){
   if(ytOnMsg){ window.removeEventListener("message", ytOnMsg); ytOnMsg = null; }
   if(liveProbe){ liveProbe.remove(); liveProbe = null; }
 }
+/* تسجيلات القناة الطويلة (بالعرض، بلا أزرار Shorts): الرقم والمدة بالثواني. تُعرض حسب الساعة مثل محطة تلفزيون */
+const IBDA_REC = [["Y8wxNhdLmLY",21012],["IzxCXcMEgL0",40482],["PNRcW1UEgg0",8668]];
 function backupUrl(){
-  const src = DEFAULT_CHANNELS.find(x=>/youtube\.com\/embed\/[\w-]{11}\?playlist=/.test(x.url));
-  if(!src) return null;
-  const m = src.url.match(/embed\/([\w-]{11})\?playlist=([\w,-]+)/), ids = [m[1], ...m[2].split(",")];
-  const k = Math.floor(Date.now()/300000) % ids.length;      // بداية مختلفة كل 5 دقائق
-  const r = [...ids.slice(k), ...ids.slice(0,k)];
-  return "https://www.youtube.com/embed/"+r[0]+"?playlist="+r.slice(1).join(",")+"&loop=1&autoplay=1";
+  let s = Math.floor(Date.now()/1000) % IBDA_REC.reduce((n,x)=>n+x[1],0), k = 0;
+  while(s >= IBDA_REC[k][1]){ s -= IBDA_REC[k][1]; k++; }
+  if(s > IBDA_REC[k][1]-60){ s = 0; k = (k+1) % IBDA_REC.length; }
+  const r = [...IBDA_REC.slice(k), ...IBDA_REC.slice(0,k)].map(x=>x[0]);
+  return "https://www.youtube.com/embed/"+r[0]+"?start="+s+"&playlist="+r.slice(1).join(",")+"&loop=1&autoplay=1&controls=0&rel=0&playsinline=1&iv_load_policy=3";
 }
 /* نبدأ دائماً بالفيديوهات المسجلة، وننتقل إلى البث المباشر فقط إذا تأكدنا أنه يعمل */
 let liveProbe = null;
