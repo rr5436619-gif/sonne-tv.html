@@ -349,6 +349,7 @@ let ytTimer = null, ytOnMsg = null, liveDownUntil = 0;
 function ytStop(){
   clearInterval(ytTimer); ytTimer = null;
   if(ytOnMsg){ window.removeEventListener("message", ytOnMsg); ytOnMsg = null; }
+  if(liveProbe){ liveProbe.remove(); liveProbe = null; }
 }
 function backupUrl(){
   const src = DEFAULT_CHANNELS.find(x=>/youtube\.com\/embed\/[\w-]{11}\?playlist=/.test(x.url));
@@ -358,34 +359,57 @@ function backupUrl(){
   const r = [...ids.slice(k), ...ids.slice(0,k)];
   return "https://www.youtube.com/embed/"+r[0]+"?playlist="+r.slice(1).join(",")+"&loop=1&autoplay=1";
 }
+/* نبدأ دائماً بالفيديوهات المسجلة، وننتقل إلى البث المباشر فقط إذا تأكدنا أنه يعمل */
+let liveProbe = null;
+function ytListen(frame, onInfo, onErr){
+  const on = e=>{
+    if(e.source !== frame.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+    let d; try{ d = JSON.parse(e.data); }catch(_){ return; }
+    if(d.event === "onError") onErr();
+    else if(d.info && typeof d.info === "object") onInfo(d.info);
+  };
+  window.addEventListener("message", on);
+  return on;
+}
+function ytSay(frame){
+  const w = frame.contentWindow; if(!w) return;
+  [{event:"listening"},{event:"command", func:"addEventListener", args:["onError"]}].forEach(o=>{
+    try{ w.postMessage(JSON.stringify({id:1,channel:"widget",...o}), "https://www.youtube.com"); }catch(_){}
+  });
+}
+const ytApi = u => u+"&enablejsapi=1&origin="+encodeURIComponent(location.origin);
 function playYt(c, yt){
   ytStop();
   const backup = /embed\/live_stream\?/.test(c.url) ? backupUrl() : null;
   if(!backup){ yt.src = c.url; return; }
-  const useBackup = ()=>{ yt.src = backup; $("osdName").querySelector(".live")?.remove(); };
-  const toBackup = ()=>{ ytStop(); liveDownUntil = Date.now()+600000; useBackup(); };
-  if(Date.now() < liveDownUntil){ useBackup(); return; }
+  yt.src = backup; $("osdName").querySelector(".live")?.remove();
+  if(Date.now() < liveDownUntil) return;
+  const f = liveProbe = document.createElement("iframe");       // فحص مخفي للبث
+  f.style.cssText = "position:absolute;width:200px;height:200px;left:-9999px;top:0;border:0";
+  f.setAttribute("aria-hidden","true"); f.tabIndex = -1;
+  f.src = ytApi(c.url.replace(/&autoplay=1/,"")+"&mute=1");
+  let n = 0;
+  ytOnMsg = ytListen(f, i=>{
+    const v = i.videoData && i.videoData.video_id;          // رقم حقيقي = يوجد بث الآن
+    if(v && v !== "live_stream") goLive(c, yt, backup);
+  }, ()=>{ ytStop(); liveDownUntil = Date.now()+300000; });
+  document.body.appendChild(f);
+  ytTimer = setInterval(()=>{ if(++n > 20) ytStop(); else ytSay(f); }, 1000);
+}
+function goLive(c, yt, backup){
+  ytStop();
   let state = null, pos = null, moved = Date.now();
-  ytOnMsg = e=>{
-    if(e.source !== yt.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
-    let d; try{ d = JSON.parse(e.data); }catch(_){ return; }
-    if(d.event === "onError"){ toBackup(); return; }          // لا يوجد بث الآن
-    const i = d.info;
-    if(i && typeof i === "object"){
-      if(typeof i.playerState === "number" && i.playerState !== state){ state = i.playerState; moved = Date.now(); }
-      if(typeof i.currentTime === "number" && i.currentTime !== pos){ pos = i.currentTime; moved = Date.now(); }
-    }
-    if(state === 0) toBackup();                               // انتهى البث
-  };
-  window.addEventListener("message", ytOnMsg);
-  yt.src = c.url+"&enablejsapi=1&origin="+encodeURIComponent(location.origin);
+  const back = ()=>{ ytStop(); liveDownUntil = Date.now()+600000; yt.src = backup; };
+  ytOnMsg = ytListen(yt, i=>{
+    if(typeof i.playerState === "number" && i.playerState !== state){ state = i.playerState; moved = Date.now(); }
+    if(typeof i.currentTime === "number" && i.currentTime !== pos){ pos = i.currentTime; moved = Date.now(); }
+    if(state === 0) back();                                      // انتهى البث
+  }, back);
+  yt.src = ytApi(c.url);
   ytTimer = setInterval(()=>{
-    const w = yt.contentWindow; if(!w) return;
-    const say = o=>{ try{ w.postMessage(JSON.stringify({id:1,channel:"widget",...o}), "https://www.youtube.com"); }catch(_){} };
-    say({event:"listening"});
-    if(state === null) say({event:"command", func:"addEventListener", args:["onError"]});
-    if((state === 1 || state === 3) && Date.now()-moved > 25000 && !document.hidden) toBackup();   // الصورة متجمدة
-    if(document.hidden) moved = Date.now();
+    ytSay(yt);
+    if(document.hidden || state === 2){ moved = Date.now(); return; }
+    if(Date.now()-moved > 25000) back();                         // الصورة متجمدة أو لم تبدأ
   }, 1000);
 }
 function startPlayback(){
