@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0f17">
 <title>Sonne TV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sonne TV">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
 <style>
   :root{
@@ -139,7 +145,10 @@
   <aside class="side">
     <div class="brand">
       <b>Sonne <span>TV</span></b>
-      <button class="iconbtn" id="bManage" title="إدارة القنوات">⚙️ القنوات</button>
+      <div style="display:flex;gap:8px">
+        <button class="iconbtn" id="bInstall" title="تثبيت التطبيق" style="background:var(--accent);color:#111;border-color:var(--accent);font-weight:700" hidden>📲 تثبيت</button>
+        <button class="iconbtn" id="bManage" title="إدارة القنوات">⚙️ القنوات</button>
+      </div>
     </div>
     <input class="search" id="search" placeholder="🔍 ابحث عن قناة…">
     <div class="tabs" id="tabs"></div>
@@ -180,6 +189,14 @@
       <button class="btn danger" id="bReset">↺ رجّع القائمة الأصلية</button>
       <button class="btn" id="bClose" style="margin-inline-start:auto">إغلاق</button>
     </div>
+  </div>
+</div>
+<!-- تثبيت التطبيق -->
+<div class="modal" id="installModal">
+  <div class="card">
+    <h3>تثبيت Sonne TV</h3>
+    <ol id="installSteps" style="padding-inline-start:22px;line-height:2.1"></ol>
+    <div class="row"><button class="btn pri" id="bInstallClose">حسناً</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -684,6 +701,42 @@ if(lastUrl){ const i = channels.findIndex(c=>c.url===lastUrl); if(i>=0){ current
       }
     }catch(e){}
   })();
+})();
+</script>
+<script>
+// ---- تثبيت التطبيق على الشاشة الرئيسية ----
+(function(){
+  const ua = navigator.userAgent;
+  if(/SonneTV-FireTV/.test(ua)) return;
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const btn = document.getElementById("bInstall"), box = document.getElementById("installModal");
+  const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if(installed) return;
+  let ask = null;
+  btn.hidden = false;
+  window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); ask = e; });
+  window.addEventListener("appinstalled", ()=>{ btn.hidden = true; box.classList.remove("open"); });
+  function steps(){
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if(/FBAN|FBAV|Instagram/.test(ua)) return ["افتح قائمة هذه الصفحة (⋯ أو ⋮)", "اختر «فتح في المتصفح»", "اضغط زر «تثبيت» مرة ثانية هناك"];
+    if(ios) return ["اضغط زر المشاركة في المتصفح (مربع فيه سهم للأعلى)", "اختر «إضافة إلى الشاشة الرئيسية»", "اضغط «إضافة»"];
+    if(/Android/.test(ua)) return ["اضغط النقاط الثلاث ⋮ في المتصفح", "اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»", "اضغط «تثبيت»"];
+    return ["افتح الصفحة في Chrome أو Edge", "افتح قائمة المتصفح واختر «تثبيت»", "ستظهر أيقونة Sonne TV على جهازك"];
+  }
+  btn.onclick = async ()=>{
+    if(ask){ const p = ask; ask = null; p.prompt(); await p.userChoice.catch(()=>{}); return; }
+    document.getElementById("installSteps").innerHTML = steps().map(t=>"<li>"+t+"</li>").join("");
+    box.classList.add("open"); document.getElementById("bInstallClose").focus();
+  };
+  const close = ()=>{ box.classList.remove("open"); btn.focus(); };
+  document.getElementById("bInstallClose").onclick = close;
+  box.onclick = e=>{ if(e.target===box) close(); };
+  // لا تصل أزرار الريموت إلى القنوات أثناء ظهور النافذة
+  window.addEventListener("keydown", e=>{
+    if(!box.classList.contains("open")) return;
+    e.stopPropagation();
+    if(e.key==="Escape" || e.key==="Backspace"){ e.preventDefault(); close(); }
+  }, true);
 })();
 </script>
 </body>
